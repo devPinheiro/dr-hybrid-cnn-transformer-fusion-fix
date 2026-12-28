@@ -127,15 +127,15 @@ def _window_attn_to_grid_matrix(
     ws: int,
     shift: int,
 ) -> torch.Tensor:
-    """Map windowed attention (B, nW, ws*ws, ws*ws) to (B, K_orig, K_orig)."""
+    """Map windowed attention (B, nW, [H,] ws*ws, ws*ws) to (B, K_orig, K_orig)."""
+    # Average across heads if win_attn has heads dim: (B, nW, H, N, N) -> (B, nW, N, N)
+    if win_attn.ndim == 5:
+        win_attn = win_attn.mean(dim=2)
+
     B, nW, N, _ = win_attn.shape
     pad = (ws - orig_n % ws) % ws
     n = orig_n + pad
     nw_side = n // ws
-
-    # Average across heads if win_attn has heads dim: (B, nW, H, N, N) -> (B, nW, N, N)
-    if win_attn.ndim == 5:
-        win_attn = win_attn.mean(dim=2)
 
     device = win_attn.device
     # Build coordinate index grid of padded tokens in [0, n*n), tracking which
