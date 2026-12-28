@@ -47,6 +47,8 @@ class WindowAttention(nn.Module):
         self.rel_bias = nn.Parameter(
             torch.zeros((2 * window_size - 1) ** 2, num_heads)
         )
+        self.capture_attn: bool = False
+        self.last_attn: torch.Tensor | None = None
 
     def _bias_table(self, device) -> torch.Tensor:
         ws = self.window_size
@@ -72,6 +74,7 @@ class WindowAttention(nn.Module):
         if mask is not None:
             attn = attn + mask[:, :, None, :, :]                      # 1,nW,1,N,N
         attn = attn.softmax(dim=-1)
+        self.last_attn = attn.detach() if self.capture_attn else None
         out = (attn @ v).transpose(2, 3).reshape(B, nW, N, C)
         return self.proj(out)
 

@@ -38,6 +38,8 @@ class CrossAttentionFusion(nn.Module):
         self.v_proj = nn.Linear(dim, dim)
         self.out_proj = nn.Linear(dim, out_dim)
         self.norm = nn.LayerNorm(out_dim)
+        self.capture_attn: bool = False
+        self.last_attn: torch.Tensor | None = None
 
     def forward(self, f_cnn: torch.Tensor, f_vit: torch.Tensor) -> torch.Tensor:
         B, Kq, C = f_cnn.shape
@@ -49,6 +51,7 @@ class CrossAttentionFusion(nn.Module):
         v = self.v_proj(f_vit).view(B, Kv, H, D).transpose(1, 2)
         attn = (q @ k.transpose(-2, -1)) * self.scale
         attn = attn.softmax(dim=-1)
+        self.last_attn = attn.detach() if self.capture_attn else None
         out = (attn @ v).transpose(1, 2).reshape(B, Kq, C)
         out = self.out_proj(out)
         return self.norm(out + f_cnn)
