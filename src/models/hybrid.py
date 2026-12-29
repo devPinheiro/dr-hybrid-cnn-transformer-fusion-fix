@@ -104,9 +104,9 @@ class DRHybridNet(nn.Module):
         feat = self.backbone(x)[-1]                 # (B, C, 16, 16) for 384 input
         proj = self.projector(feat)                 # (B, Cf, 16, 16)
         B, Cf, h, w = proj.shape
-        tokens = proj.flatten(2).transpose(1, 2)    # (B, h*w, Cf)
-        tokens = self.transformer(tokens)           # (B, h*w, Cf)
-        fused = self.fusion(tokens, tokens)         # (B, h*w, Cf)
+        f_cnn = proj.flatten(2).transpose(1, 2)     # (B, h*w, Cf)
+        f_vit = self.transformer(f_cnn)             # (B, h*w, Cf)
+        fused = self.fusion(f_cnn, f_vit)           # (B, h*w, Cf)
         pooled = fused.mean(dim=1)                  # (B, Cf)
         logits = self.head(pooled)                  # (B, num_classes)
         if return_quality:

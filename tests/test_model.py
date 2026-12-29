@@ -32,3 +32,19 @@ def test_swin_block_output_shape_and_gradient():
     assert out.shape == x.shape
     out.sum().backward()
     assert x.grad is not None and torch.isfinite(x.grad).all()
+
+
+@requires_torch
+@requires_timm
+def test_fusion_queries_cnn_features_against_transformer_tokens():
+    from src.models.hybrid import DRHybridNet
+
+    m = DRHybridNet(pretrained=False).eval()
+    seen = {}
+    m.projector.register_forward_hook(lambda mod, args, out: seen.update(cnn=out))
+    m.transformer.register_forward_hook(lambda mod, args, out: seen.update(vit=out))
+    m.fusion.register_forward_hook(lambda mod, args, out: seen.update(q=args[0], kv=args[1]))
+    with torch.no_grad():
+        m(torch.randn(1, 3, 384, 384))
+    assert torch.equal(seen["q"], seen["cnn"].flatten(2).transpose(1, 2))
+    assert torch.equal(seen["kv"], seen["vit"])
