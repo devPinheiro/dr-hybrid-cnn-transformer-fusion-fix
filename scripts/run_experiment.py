@@ -40,6 +40,8 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=None)
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--max-steps", type=int, default=0)
+    ap.add_argument("--eval", action="store_true",
+                    help="run locked validation-calibrated evaluation after training")
     args, extra = ap.parse_known_args()
 
     py = sys.executable or "python"
@@ -59,6 +61,17 @@ def main() -> None:
         cmd += ["--max-steps", str(args.max_steps)]
     cmd += extra
     run(cmd)
+
+    if args.eval:
+        out_dir = Path("outputs") / args.name
+        ckpt = out_dir / "best.pt"
+        if not ckpt.exists():
+            ckpt = out_dir / "last.pt"
+        run([
+            py, "src/eval/evaluate.py",
+            "--checkpoint", str(ckpt),
+            "--out", str(out_dir / "eval"),
+        ])
 
 
 if __name__ == "__main__":
