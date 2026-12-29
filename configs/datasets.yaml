@@ -10,6 +10,10 @@
 #                 (0 = No DR, 1 = Mild, 2 = Moderate, 3 = Severe, 4 = PDR)
 #   has_quality:  true if the dataset ships gradability labels (q in {0,1})
 #   quality_col:  column holding the quality label when has_quality is true
+#   patient_id_col:      column identifying the patient (default: patient_id if present)
+#   patient_id_pattern:  regex whose first group is the patient id within that column
+#                 Without patient ids a dataset is split per image, so one patient's
+#                 photos can land in both train and test.
 #
 # The combined manifest is the contract between data and model: add a dataset,
 # rerun scripts/register_dataset.py, and the model code does not change.
@@ -31,6 +35,8 @@ aptos2019:
 #   labels: data/eyepacs/trainLabels.csv
 #   image_col: image
 #   grade_col: level
+#   patient_id_col: image                # "10_left" / "10_right" -> patient 10
+#   patient_id_pattern: '^(\d+)_'
 #   image_dir: train
 #   label_map: {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}
 #   has_quality: false
@@ -68,6 +74,7 @@ aptos2019:
 #   labels: data/mbrset/labels.csv
 #   image_col: image
 #   grade_col: dr_grade
+#   patient_id_col: patient_id           # set to the sheet's patient column
 #   image_dir: ""
 #   label_map: {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}
 #   has_quality: false

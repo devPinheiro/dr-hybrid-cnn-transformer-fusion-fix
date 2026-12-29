@@ -67,12 +67,12 @@ The combined manifest is the single contract between data and model. Add more da
 Code lives here (GitHub); Kaggle is only the compute engine.
 
 ```python
-# kaggle/runner_notebook.py — a Kaggle notebook cell, not a file to import
-# %run kaggle/runner_notebook.py --repo <user>/dr-handheld-hybrid-cnn-transformer
+# upload kaggle/runner_notebook.py to the notebook, then in a cell:
+!python runner_notebook.py --repo <user>/<repo>
 ```
 
-The runner does: clone repo → `pip install -r requirements.txt` → run
-`python -m src.train --config configs/default.yaml`. Teammates push to GitHub; Kaggle
+The runner does: clone repo → `pip install -r requirements.txt` →
+`register_dataset.py` → `splits.py` → `train.py`. Teammates push to GitHub; Kaggle
 never holds the logic.
 
 ## Quick start (local sanity, CPU)

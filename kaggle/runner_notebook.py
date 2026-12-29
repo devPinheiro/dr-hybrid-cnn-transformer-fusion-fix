@@ -1,13 +1,13 @@
-"""Thin Kaggle runner — paste into the first cell of a Kaggle notebook.
+"""Thin Kaggle runner — upload it, then run it from a Kaggle notebook cell.
 
 This file is a template, not imported by the package.
 
-    !python kaggle/runner_notebook.py --repo <github-user/dr-handheld-hybrid-cnn-transformer>
+    !python runner_notebook.py --repo <github-user>/<repo>
 
 What it does:
   1. clone (or pull) the GitHub repo into /kaggle/working
   2. install requirements.txt (only what's missing / needed)
-  3. run the training entrypoint with the default config
+  3. register the datasets, split them, and train with the given config
 
 The notebook itself contains no model/preprocessing logic — teammates edit on
 GitHub and push; Kaggle just executes.
@@ -27,7 +27,7 @@ def sh(cmd: list[str], cwd: Path | None = None) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--repo", default="roarnml/dr-handheld-hybrid-cnn-transformer")
+    ap.add_argument("--repo", default="devPinheiro/dr-hybrid-cnn-transformer-fusion-fix")
     ap.add_argument("--branch", default="main")
     ap.add_argument("--workdir", default="/kaggle/working/dr-hybrid")
     ap.add_argument("--config", default="configs/default.yaml")
@@ -49,7 +49,8 @@ def main() -> None:
         sh([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], cwd=workdir)
 
     sh([sys.executable, "scripts/register_dataset.py", "--datasets", *args.datasets], cwd=workdir)
-    sh([sys.executable, "-m", "src.train", "--config", args.config], cwd=workdir)
+    sh([sys.executable, "src/train/splits.py", "--config", args.config], cwd=workdir)
+    sh([sys.executable, "src/train/train.py", "--config", args.config], cwd=workdir)
 
 
 if __name__ == "__main__":

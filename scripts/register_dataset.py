@@ -7,6 +7,7 @@ Run from the repo root:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -26,13 +27,24 @@ from src.data.registry import load_registry  # noqa: E402
 from src.utils.config import load_yaml  # noqa: E402
 
 
+def _patient_id(spec, row):
+    """Patient id from the configured column, optionally cut out by a regex group."""
+    value = row.get(spec.patient_id_col or "patient_id", float("nan"))
+    if spec.patient_id_pattern is None or pd.isna(value):
+        return value
+    m = re.search(spec.patient_id_pattern, str(value))
+    if m is None:
+        raise ValueError(f"[{spec.name}] patient_id_pattern does not match {value!r}")
+    return m.group(1)
+
+
 def register_one(spec, configs_dir: Path) -> pd.DataFrame:
     labels_path = spec.labels_path
     if not labels_path.exists():
         raise FileNotFoundError(f"[{spec.name}] labels csv not found: {labels_path}")
     df = pd.read_csv(labels_path)
-    for col in (spec.image_col, spec.grade_col):
-        if col not in df.columns:
+    for col in (spec.image_col, spec.grade_col, spec.patient_id_col):
+        if col is not None and col not in df.columns:
             raise ValueError(f"[{spec.name}] column {col!r} not in {labels_path}")
 
     root = Path(spec.root)
@@ -54,7 +66,7 @@ def register_one(spec, configs_dir: Path) -> pd.DataFrame:
                 "grade": grade,
                 "quality": int(r[spec.quality_col]) if spec.has_quality and spec.quality_col else -1,
                 "source": spec.name,
-                "patient_id": r.get("patient_id", float("nan")),
+                "patient_id": _patient_id(spec, r),
                 "eye": r.get("eye", float("nan")),
                 "visit": r.get("visit", float("nan")),
             }

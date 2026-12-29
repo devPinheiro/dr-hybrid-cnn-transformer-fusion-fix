@@ -92,11 +92,21 @@ def add_split(
     test_ratio = float(cfg.get("test_ratio", 0.15))
     seed = int(cfg.get("seed", 42))
 
-    has_patient_ids = df["patient_id"].notna().all() and len(df) > 0
-    if has_patient_ids:
-        out = split_patient_level(df, val_ratio, test_ratio, seed)
-    else:
-        out = stratified_split(df, val_ratio, test_ratio, seed)
+    if "split" in df.columns and df["split"].notna().all():
+        # redrawing would move test images into train; re-register to start over
+        print("manifest already split — keeping it (rerun register_dataset.py to redraw)")
+        return df
+
+    # rows with a patient_id are split by patient, the rest by grade
+    has_id = df["patient_id"].notna()
+    parts = []
+    if has_id.any():
+        parts.append(split_patient_level(df[has_id], val_ratio, test_ratio, seed))
+    if (~has_id).any():
+        no_id = df[~has_id]
+        print("WARNING: no patient_id, split at image level:", sorted(no_id["source"].unique()))
+        parts.append(stratified_split(no_id, val_ratio, test_ratio, seed))
+    out = pd.concat(parts, ignore_index=True)
 
     cols = list(df.columns)
     if "split" not in cols:

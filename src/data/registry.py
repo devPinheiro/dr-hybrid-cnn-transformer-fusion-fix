@@ -25,6 +25,8 @@ class DatasetSpec:
     label_map: dict = field(default_factory=dict)
     has_quality: bool = False
     quality_col: Optional[str] = None
+    patient_id_col: Optional[str] = None
+    patient_id_pattern: Optional[str] = None
 
     @property
     def labels_path(self) -> Path:
@@ -47,5 +49,7 @@ def load_registry(path: str | Path = REGISTRY_PATH) -> dict[str, DatasetSpec]:
             label_map=block.get("label_map", {}),
             has_quality=bool(block.get("has_quality", False)),
             quality_col=block.get("quality_col"),
+            patient_id_col=block.get("patient_id_col"),
+            patient_id_pattern=block.get("patient_id_pattern"),
         )
     return out
