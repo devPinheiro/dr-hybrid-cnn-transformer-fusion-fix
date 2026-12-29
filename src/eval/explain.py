@@ -197,9 +197,8 @@ def attention_rollout(model: torch.nn.Module, x: torch.Tensor) -> np.ndarray:
                 rollout = a_res @ rollout
 
             fus_mean = fus_attn.mean(dim=1)
-            f_res = 0.5 * fus_mean + 0.5 * eye
-            f_res = f_res / (f_res.sum(dim=-1, keepdim=True) + 1e-8)
-            rollout = f_res @ rollout
+            # the fusion's residual is the CNN query, which bypasses the Transformer
+            rollout = 0.5 * (fus_mean @ rollout) + 0.5 * eye
 
             # Average incoming attention received by each spatial token
             sal = rollout.mean(dim=1).view(B, orig_n, orig_n)

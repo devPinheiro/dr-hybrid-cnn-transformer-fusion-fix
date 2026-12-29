@@ -121,3 +121,28 @@ def test_eval_script_imports_src_in_script_mode():
         cwd=str(root),
     )
     assert proc.returncode == 0, proc.stderr[-500:]
+
+
+@requires_torch
+@requires_timm
+def test_rollout_treats_fusion_residual_as_cnn_features():
+    """The fusion adds the CNN query back, so Transformer attention may reach the
+    map only through the cross-attention weights, not through the residual."""
+    import torch
+    from src.eval.explain import attention_rollout
+    from src.models.hybrid import DRHybridNet
+
+    m = DRHybridNet(pretrained=False, transformer_depth=1)
+
+    # every token attends to the first token of its window / of the whole grid
+    def first_token_only(mod, _args, _out):
+        mod.last_attn = torch.zeros_like(mod.last_attn)
+        mod.last_attn[..., 0] = 1.0
+
+    m.transformer.blocks[0].attn.register_forward_hook(first_token_only)
+    m.fusion.register_forward_hook(first_token_only)
+
+    roll = attention_rollout(m, torch.randn(1, 3, 384, 384))[0]
+    assert roll[:32, :32].max() == pytest.approx(1.0)
+    # the other windows' first tokens never reach the fusion
+    assert roll[192:, 192:].max() == pytest.approx(0.0, abs=1e-5)
